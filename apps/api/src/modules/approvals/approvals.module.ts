@@ -1,15 +1,13 @@
-import { Controller, Module } from '@nestjs/common';
-import { Endpoint } from '../../common/endpoint';
-import { notImplemented } from '../../common/errors';
+import { Module } from '@nestjs/common';
+import { RemindersService } from '../../jobs/reminders/reminders.service';
+import { NotificationsModule } from '../notifications/notifications.module';
+import { ApprovalsController } from './approvals.controller';
+import { ApprovalsService } from './approvals.service';
 
-@Controller()
-export class ApprovalsStubController {
-  @Endpoint('approvals.inbox')
-  inbox() { return notImplemented(); }
-
-  @Endpoint('approvals.decide')
-  decide() { return notImplemented(); }
-}
-
-@Module({ controllers: [ApprovalsStubController] })
+@Module({
+  imports: [NotificationsModule],
+  controllers: [ApprovalsController],
+  providers: [ApprovalsService, RemindersService],
+  exports: [ApprovalsService, RemindersService],
+})
 export class ApprovalsModule {}
