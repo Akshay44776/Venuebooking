@@ -134,6 +134,12 @@ describe('security baseline, guards, interceptors and mocks', () => {
     await app.close();
   });
 
+  it('sets restrictive Content-Security-Policy and security headers on API responses', async () => {
+    const res = await request(app.getHttpServer()).get('/health');
+    expect(res.headers['content-security-policy']).toContain("default-src 'none'");
+    expect(res.headers['content-security-policy']).toContain("frame-ancestors 'none'");
+  });
+
   it('returns standard error envelope on Zod validation failure (400)', async () => {
     const res = await request(app.getHttpServer())
       .post('/api/v1/bookings/hold')
