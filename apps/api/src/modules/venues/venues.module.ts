@@ -1,24 +1,15 @@
-import { Controller, Module } from '@nestjs/common';
-import { Endpoint } from '../../common/endpoint';
-import { notImplemented } from '../../common/errors';
+import { Module } from '@nestjs/common';
+import { VenueAccessService } from './venue-access.service';
+import { VenuesController } from './venues.controller';
+import { VenuesService } from './venues.service';
 
-@Controller()
-export class VenuesStubController {
-  @Endpoint('venues.list')
-  list() { return notImplemented(); }
-
-  @Endpoint('venues.get')
-  get() { return notImplemented(); }
-
-  @Endpoint('adminVenues.create')
-  create() { return notImplemented(); }
-
-  @Endpoint('adminVenues.update')
-  update() { return notImplemented(); }
-
-  @Endpoint('adminVenues.delete')
-  remove() { return notImplemented(); }
-}
-
-@Module({ controllers: [VenuesStubController] })
+/**
+ * Provides the venue read service (VenuesService.findById / getBySlug / list) and VenueAccessService
+ * (who may edit which venue) to other modules.
+ */
+@Module({
+  controllers: [VenuesController],
+  providers: [VenuesService, VenueAccessService],
+  exports: [VenuesService, VenueAccessService],
+})
 export class VenuesModule {}
