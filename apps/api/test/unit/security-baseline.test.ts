@@ -163,30 +163,30 @@ describe('security baseline, guards, interceptors and mocks', () => {
 
   it('enforces CSRF on cookie-authenticated writes and origin mismatches', async () => {
     const token = await signAccessToken(studentUser.id, SECRET);
-    const paymentBody = { bookingId: '00000000-0000-4000-8000-000000000001', kind: 'FEE' };
+    const feedbackBody = { bookingId: '00000000-0000-4000-8000-000000000001', rating: 5 };
 
     const badOrigin = await request(app.getHttpServer())
-      .post('/api/v1/payments/order')
+      .post('/api/v1/feedback')
       .set('Origin', 'https://evil.example')
       .set(DEV_USER_HEADER, 'STUDENT')
-      .send(paymentBody);
+      .send(feedbackBody);
     expect(badOrigin.status).toBe(403);
     expect(badOrigin.body.error.code).toBe('CSRF_FAILED');
 
     const missingCsrf = await request(app.getHttpServer())
-      .post('/api/v1/payments/order')
+      .post('/api/v1/feedback')
       .set('Origin', 'http://localhost:3000')
       .set('Cookie', [`${ACCESS_COOKIE}=${token}`, `${CSRF_COOKIE}=csrf123`])
-      .send(paymentBody);
+      .send(feedbackBody);
     expect(missingCsrf.status).toBe(403);
     expect(missingCsrf.body.error.code).toBe('CSRF_FAILED');
 
     const validCsrf = await request(app.getHttpServer())
-      .post('/api/v1/payments/order')
+      .post('/api/v1/feedback')
       .set('Origin', 'http://localhost:3000')
       .set('Cookie', [`${ACCESS_COOKIE}=${token}`, `${CSRF_COOKIE}=csrf123`])
       .set(CSRF_HEADER, 'csrf123')
-      .send(paymentBody);
+      .send(feedbackBody);
     expect(validCsrf.status).toBe(501);
   });
 
@@ -205,11 +205,11 @@ describe('security baseline, guards, interceptors and mocks', () => {
 
   it('handles Idempotency-Key in-progress, reuse conflict, and release on error', async () => {
     const key = 'idem-key-1';
-    const body = { bookingId: '00000000-0000-4000-8000-000000000001', kind: 'FEE' };
+    const body = { bookingId: '00000000-0000-4000-8000-000000000001', rating: 5 };
 
     // Because 501 stub throws, IdempotencyInterceptor releases the key so retries are possible
     const first = await request(app.getHttpServer())
-      .post('/api/v1/payments/order')
+      .post('/api/v1/feedback')
       .set(DEV_USER_HEADER, 'STUDENT')
       .set(IDEMPOTENCY_HEADER, key)
       .send(body);
@@ -223,7 +223,7 @@ describe('security baseline, guards, interceptors and mocks', () => {
       status_code: 200,
     });
     const reused = await request(app.getHttpServer())
-      .post('/api/v1/payments/order')
+      .post('/api/v1/feedback')
       .set(DEV_USER_HEADER, 'STUDENT')
       .set(IDEMPOTENCY_HEADER, 'idem-cached')
       .send(body);

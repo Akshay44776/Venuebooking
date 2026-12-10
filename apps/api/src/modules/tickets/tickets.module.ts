@@ -1,18 +1,13 @@
-import { Controller, Module } from '@nestjs/common';
-import { Endpoint } from '../../common/endpoint';
-import { notImplemented } from '../../common/errors';
+import { Module } from '@nestjs/common';
+import { PdfGeneratorService } from '../../jobs/pdf/pdf.service';
+import { MediaModule } from '../media/media.module';
+import { TicketsController } from './tickets.controller';
+import { TicketsService } from './tickets.service';
 
-@Controller()
-export class TicketsStubController {
-  @Endpoint('tickets.pdf')
-  pdf() { return notImplemented(); }
-
-  @Endpoint('tickets.invoice')
-  invoice() { return notImplemented(); }
-
-  @Endpoint('tickets.ics')
-  ics() { return notImplemented(); }
-}
-
-@Module({ controllers: [TicketsStubController] })
+@Module({
+  imports: [MediaModule],
+  controllers: [TicketsController],
+  providers: [TicketsService, PdfGeneratorService],
+  exports: [TicketsService, PdfGeneratorService],
+})
 export class TicketsModule {}

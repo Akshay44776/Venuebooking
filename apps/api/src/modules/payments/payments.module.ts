@@ -1,27 +1,11 @@
-import { Controller, Module } from '@nestjs/common';
-import { Endpoint } from '../../common/endpoint';
-import { notImplemented } from '../../common/errors';
+import { Module } from '@nestjs/common';
+import { PaymentsController } from './payments.controller';
+import { PaymentsService } from './payments.service';
+import { EnvRazorpayGateway, RAZORPAY_GATEWAY } from './razorpay.gateway';
 
-@Controller()
-export class PaymentsStubController {
-  @Endpoint('payments.order')
-  order() { return notImplemented(); }
-
-  @Endpoint('payments.verify')
-  verify() { return notImplemented(); }
-
-  @Endpoint('bookings.cancelPreview')
-  cancelPreview() { return notImplemented(); }
-
-  @Endpoint('bookings.cancel')
-  cancel() { return notImplemented(); }
-
-  @Endpoint('bookings.noShow')
-  noShow() { return notImplemented(); }
-
-  @Endpoint('refunds.create')
-  refund() { return notImplemented(); }
-}
-
-@Module({ controllers: [PaymentsStubController] })
+@Module({
+  controllers: [PaymentsController],
+  providers: [PaymentsService, { provide: RAZORPAY_GATEWAY, useClass: EnvRazorpayGateway }],
+  exports: [PaymentsService, RAZORPAY_GATEWAY],
+})
 export class PaymentsModule {}

@@ -37,7 +37,7 @@ export const buildCspHeader = ({ nonce, isDev, apiUrl, mediaBaseUrl }: SecurityH
     'frame-src https://api.razorpay.com https://checkout.razorpay.com https://challenges.cloudflare.com',
     "frame-ancestors 'none'",
     "base-uri 'self'",
-    "form-action 'self'",
+    "form-action 'self' https://api.razorpay.com https://checkout.razorpay.com",
     "object-src 'none'",
   ];
 
@@ -49,7 +49,7 @@ export const buildSecurityHeaders = (input: SecurityHeadersInput): Record<string
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(self), accelerometer=(self), gyroscope=(self), magnetometer=(self), microphone=(), geolocation=()',
-  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
   'Cross-Origin-Resource-Policy': 'same-origin',
   ...(input.isDev ? {} : { 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains' }),
 });
