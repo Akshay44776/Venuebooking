@@ -1,30 +1,15 @@
-import { Controller, Module } from '@nestjs/common';
-import { Endpoint } from '../../common/endpoint';
-import { notImplemented } from '../../common/errors';
+import { Module } from '@nestjs/common';
+import { ExpiryService } from '../../jobs/expiry/expiry.service';
+import { AvailabilityModule } from '../availability/availability.module';
+import { PricingModule } from '../pricing/pricing.module';
+import { WaitlistModule } from '../waitlist/waitlist.module';
+import { BookingsController } from './bookings.controller';
+import { BookingsService } from './bookings.service';
 
-@Controller()
-export class BookingsStubController {
-  @Endpoint('bookings.hold')
-  hold() { return notImplemented(); }
-
-  @Endpoint('bookings.releaseHold')
-  releaseHold() { return notImplemented(); }
-
-  @Endpoint('bookings.list')
-  list() { return notImplemented(); }
-
-  @Endpoint('bookings.get')
-  get() { return notImplemented(); }
-
-  @Endpoint('bookings.create')
-  create() { return notImplemented(); }
-
-  @Endpoint('bookings.update')
-  update() { return notImplemented(); }
-
-  @Endpoint('bookings.reschedule')
-  reschedule() { return notImplemented(); }
-}
-
-@Module({ controllers: [BookingsStubController] })
+@Module({
+  imports: [PricingModule, AvailabilityModule, WaitlistModule],
+  controllers: [BookingsController],
+  providers: [BookingsService, ExpiryService],
+  exports: [BookingsService, ExpiryService],
+})
 export class BookingsModule {}

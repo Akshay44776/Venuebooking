@@ -204,7 +204,7 @@ describe('API contract coverage & 501 stubs', () => {
     const url = buildUrl(key, def);
     const method = def.method.toLowerCase() as 'get' | 'post' | 'put' | 'patch' | 'delete';
     const body = SAMPLE_BODY[key];
-    const isImplemented = def.owner === 1;
+    const isImplemented = def.owner === 1 || def.owner === 2;
 
     const send = (role?: UserRole) => {
       let req = request(server)[method](url);
@@ -237,8 +237,25 @@ describe('API contract coverage & 501 stubs', () => {
       expect(forbidden.body).toMatchObject({ error: { code: 'FORBIDDEN' } });
     }
 
-    // 3. Allowed role reaches the handler (implemented for owner 1, 501 stub for later phases)
+    // 3. Allowed role reaches the handler (implemented for owner 1 & 2, 501 stub for later phases)
     const allowedRole = def.access[0];
+    if (key === 'events.stream') {
+      const status = await new Promise<number>((resolve, reject) => {
+        const req = request(server).get(url).set(DEV_USER_HEADER, allowedRole);
+        req.buffer(false).parse((res, cb) => {
+          const code = res.statusCode ?? 0;
+          (res as unknown as { destroy?: () => void }).destroy?.();
+          cb(null, '');
+          resolve(code);
+        });
+        req.end((err) => {
+          if (err && (err as { code?: string }).code !== 'ECONNRESET') reject(err);
+        });
+      });
+      expect(status).toBe(200);
+      return;
+    }
+
     const res = await send(allowedRole);
     if (isImplemented) {
       expect(res.status).not.toBe(501);

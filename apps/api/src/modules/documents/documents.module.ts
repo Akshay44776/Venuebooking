@@ -1,12 +1,13 @@
-import { Controller, Module } from '@nestjs/common';
-import { Endpoint } from '../../common/endpoint';
-import { notImplemented } from '../../common/errors';
+import { Module } from '@nestjs/common';
+import { AntivirusService } from '../../jobs/antivirus/antivirus.service';
+import { MediaModule } from '../media/media.module';
+import { DocumentsController } from './documents.controller';
+import { DocumentsService } from './documents.service';
 
-@Controller()
-export class DocumentsStubController {
-  @Endpoint('documents.presign')
-  presign() { return notImplemented(); }
-}
-
-@Module({ controllers: [DocumentsStubController] })
+@Module({
+  imports: [MediaModule],
+  controllers: [DocumentsController],
+  providers: [DocumentsService, AntivirusService],
+  exports: [DocumentsService, AntivirusService],
+})
 export class DocumentsModule {}
