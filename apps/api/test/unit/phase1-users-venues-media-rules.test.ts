@@ -43,8 +43,12 @@ describe('Phase 1 user role escalation & self-modification rules', () => {
 });
 
 describe('Phase 1 venue sanitization & field ownership rules', () => {
-  it('strips HTML tags, script tags, comments, and disallowed control characters', () => {
+  it('strips HTML tags, script/style blocks, nested fragments, comments, and disallowed control characters', () => {
     expect(sanitizeText('<script>alert(1)</script>Main <b>Auditorium</b>\x00\x07')).toBe('Main Auditorium');
+    const nested = sanitizeText('<!-- comment --><style>body{}</style>Main <scr<script>ipt>Stage');
+    expect(nested).toBe('Main iptStage');
+    expect(nested).not.toContain('<');
+    expect(nested).not.toContain('>');
     expect(sanitizeLine('  Sound\t\nSystem  ')).toBe('Sound System');
     expect(sanitizeText('<div></div>')).toBeNull();
   });

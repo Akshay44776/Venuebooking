@@ -12,13 +12,80 @@ const stripDisallowedControl = (value: string): string =>
     })
     .join('');
 
+const isTagBoundary = (ch: string | undefined): boolean =>
+  ch === undefined || ch === '>' || ch === '/' || ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r';
+
+const isTagStartChar = (ch: string | undefined): boolean =>
+  ch !== undefined && ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch === '!' || ch === '/');
+
+/** Linear-time scanner removing <script>/<style> blocks, HTML comments, tags, and bare angle brackets. */
+const stripHtmlMarkup = (value: string): string => {
+  let out = '';
+  const lower = value.toLowerCase();
+  let i = 0;
+
+  while (i < value.length) {
+    if (value[i] !== '<') {
+      if (value[i] !== '>') out += value[i];
+      i += 1;
+      continue;
+    }
+
+    if (value.startsWith('<!--', i)) {
+      const end = value.indexOf('-->', i + 4);
+      i = end === -1 ? value.length : end + 3;
+      continue;
+    }
+
+    const blockTag = lower.startsWith('<script', i) && isTagBoundary(lower[i + 7])
+      ? 'script'
+      : lower.startsWith('<style', i) && isTagBoundary(lower[i + 6])
+        ? 'style'
+        : null;
+
+    if (blockTag) {
+      const openEnd = value.indexOf('>', i + 1 + blockTag.length);
+      if (openEnd === -1) {
+        i = value.length;
+        continue;
+      }
+      const closeTag = `</${blockTag}`;
+      let searchFrom = openEnd + 1;
+      let nextIndex = value.length;
+      while (searchFrom < lower.length) {
+        const closeStart = lower.indexOf(closeTag, searchFrom);
+        if (closeStart === -1) break;
+        const closeEnd = value.indexOf('>', closeStart + closeTag.length);
+        if (closeEnd !== -1 && (lower[closeStart + closeTag.length] === '>' || /\s/.test(lower[closeStart + closeTag.length] ?? ''))) {
+          nextIndex = closeEnd + 1;
+          break;
+        }
+        searchFrom = closeStart + closeTag.length;
+      }
+      i = nextIndex;
+      continue;
+    }
+
+    if (isTagStartChar(value[i + 1])) {
+      const tagEnd = value.indexOf('>', i + 2);
+      i = tagEnd === -1 ? value.length : tagEnd + 1;
+      continue;
+    }
+
+    i += 1;
+  }
+
+  return out;
+};
+
 export const sanitizeText = (value: string | null | undefined): string | null => {
   if (value === null || value === undefined) return null;
-  const noTags = value
-    .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, '')
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<\/?[a-z!][^>]*>?/gi, '')
-    .replace(/[<>]/g, '');
+  let noTags = value;
+  for (let pass = 0; pass < 4; pass += 1) {
+    const next = stripHtmlMarkup(noTags);
+    if (next === noTags) break;
+    noTags = next;
+  }
   const cleaned = stripDisallowedControl(noTags).trim();
   return cleaned.length > 0 ? cleaned : null;
 };

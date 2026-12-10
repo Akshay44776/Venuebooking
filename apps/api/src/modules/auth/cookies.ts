@@ -17,13 +17,13 @@ const base = (cfg: AuthConfig, path: string, maxAgeSeconds: number): CookieOptio
 
 /** Tokens live only in HttpOnly cookies. The CSRF cookie is readable by the web app on purpose (double submit). */
 export const setSessionCookies = (res: Response, cfg: AuthConfig, tokens: { access: string; refresh: string; csrf: string }): void => {
-  res.cookie(ACCESS_COOKIE, tokens.access, base(cfg, '/', cfg.accessTtlSeconds));
-  res.cookie(REFRESH_COOKIE, tokens.refresh, base(cfg, REFRESH_COOKIE_PATH, cfg.refreshTtlSeconds));
+  res.cookie(ACCESS_COOKIE, tokens.access, { ...base(cfg, '/', cfg.accessTtlSeconds), httpOnly: true });
+  res.cookie(REFRESH_COOKIE, tokens.refresh, { ...base(cfg, REFRESH_COOKIE_PATH, cfg.refreshTtlSeconds), httpOnly: true });
   res.cookie(CSRF_COOKIE, tokens.csrf, { ...base(cfg, '/', cfg.refreshTtlSeconds), httpOnly: false });
 };
 
 export const setAccessCookie = (res: Response, cfg: AuthConfig, access: string): void => {
-  res.cookie(ACCESS_COOKIE, access, base(cfg, '/', cfg.accessTtlSeconds));
+  res.cookie(ACCESS_COOKIE, access, { ...base(cfg, '/', cfg.accessTtlSeconds), httpOnly: true });
 };
 
 export const clearSessionCookies = (res: Response, cfg: AuthConfig): void => {
@@ -37,7 +37,7 @@ export const clearSessionCookies = (res: Response, cfg: AuthConfig): void => {
 };
 
 export const setOAuthCookie = (res: Response, cfg: AuthConfig, state: string): void => {
-  res.cookie(OAUTH_COOKIE, state, base(cfg, OAUTH_COOKIE_PATH, 600));
+  res.cookie(OAUTH_COOKIE, state, { ...base(cfg, OAUTH_COOKIE_PATH, 600), httpOnly: true });
 };
 
 export const clearOAuthCookie = (res: Response, cfg: AuthConfig): void => {
