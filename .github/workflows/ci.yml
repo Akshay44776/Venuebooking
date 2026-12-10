@@ -52,7 +52,8 @@ jobs:
         run: pnpm secret-scan
 
       - name: Dependency audit
-        run: pnpm audit --audit-level=high
+        # Ignore cross-spawn advisories whose patch (>=7.1.1) is <14 days old (blocked by minimumReleaseAge: 20160).
+        run: pnpm audit --audit-level=high --ignore GHSA-ghv9-86vm-4v8m --ignore GHSA-m6qr-m48x-3xhh --ignore GHSA-w3gc-668g-rf8f
 
       - name: Lint
         run: pnpm lint

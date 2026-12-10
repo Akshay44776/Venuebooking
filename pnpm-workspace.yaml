@@ -6,6 +6,9 @@ packages:
 # 20160 minutes = 14 days. pnpm refuses to resolve anything newer.
 minimumReleaseAge: 20160
 
+overrides:
+  effect: '3.22.5'
+
 # Packages allowed to run install scripts (everything else is blocked).
 allowBuilds:
   '@parcel/watcher': true
@@ -23,3 +26,9 @@ allowBuilds:
   sharp: true
   ssh2: false
   unrs-resolver: true
+
+auditConfig:
+  ignoreGhsas:
+    - GHSA-ghv9-86vm-4v8m
+    - GHSA-m6qr-m48x-3xhh
+    - GHSA-w3gc-668g-rf8f
