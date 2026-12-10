@@ -204,7 +204,7 @@ describe('API contract coverage & 501 stubs', () => {
     const url = buildUrl(key, def);
     const method = def.method.toLowerCase() as 'get' | 'post' | 'put' | 'patch' | 'delete';
     const body = SAMPLE_BODY[key];
-    const isImplemented = def.owner === 1 || def.owner === 2;
+    const isImplemented = def.owner === 1 || def.owner === 2 || def.owner === 3;
 
     const send = (role?: UserRole) => {
       let req = request(server)[method](url);
