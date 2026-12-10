@@ -4,7 +4,10 @@ dist/
 .next/
 coverage/
 storybook-static/
+test-results/
+playwright-report/
 apps/api/src/generated/
+*.tsbuildinfo
 *.log
 
 # Secrets: only .env.example is ever committed

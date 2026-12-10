@@ -146,7 +146,7 @@ export function StatusChip({ status, className }: StatusChipProps) {
   const meta = META[status];
 
   return (
-    <AnimatePresence mode="wait">
+    <AnimatePresence initial={false} mode="wait">
       <motion.span
         key={status}
         initial={isStatic ? false : { opacity: 0, scale: 0.94 }}

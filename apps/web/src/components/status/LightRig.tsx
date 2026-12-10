@@ -181,16 +181,9 @@ export function LightRig({ status, isFreeBooking = false, className }: LightRigP
           }
 
           return (
-            <motion.li
+            <li
               key={lamp.key}
               aria-current={stepNumber === currentStep ? 'step' : undefined}
-              initial={isStatic ? false : { opacity: 0.45, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={
-                isStatic
-                  ? { duration: 0 }
-                  : { duration: 0.28, delay: idx * 0.12, ease: stageEase }
-              }
               className={cn(
                 'relative flex flex-col items-center gap-1.5 rounded-2xl border px-2 py-3 text-center transition-colors',
                 state === 'lit' &&
@@ -200,10 +193,19 @@ export function LightRig({ status, isFreeBooking = false, className }: LightRigP
                 state === 'crimson' &&
                   'border-[color-mix(in_srgb,var(--crimson)_60%,transparent)] bg-[color-mix(in_srgb,var(--crimson)_10%,var(--surface-glass))]',
                 state === 'crimson' && !isStatic && 'lamp-shake',
-                state === 'dim' && 'border-[var(--line)] bg-[var(--surface-glass)] opacity-70',
+                state === 'dim' && 'border-[var(--line)] bg-[var(--surface-glass)]',
               )}
             >
-              <div className="relative flex items-center justify-center">
+              <motion.div
+                initial={isStatic ? false : { opacity: 0.45, scale: 0.92 }}
+                animate={{ opacity: state === 'dim' ? 0.55 : 1, scale: 1 }}
+                transition={
+                  isStatic
+                    ? { duration: 0 }
+                    : { duration: 0.28, delay: idx * 0.12, ease: stageEase }
+                }
+                className="relative flex items-center justify-center"
+              >
                 <LampGlyph state={state} onUrl={lampOn?.url} offUrl={lampOff?.url} />
                 {state === 'half' && (
                   <RotateCcw
@@ -212,18 +214,19 @@ export function LightRig({ status, isFreeBooking = false, className }: LightRigP
                     aria-hidden="true"
                   />
                 )}
-              </div>
+              </motion.div>
               <span
                 className={cn(
                   'text-xs font-medium leading-tight',
                   state === 'lit' && 'text-[var(--gold-ink)]',
                   state === 'crimson' && 'text-[var(--crimson)]',
-                  (state === 'dim' || state === 'half') && 'text-[var(--ink)]',
+                  state === 'half' && 'text-[var(--ink)]',
+                  state === 'dim' && 'text-[var(--muted)]',
                 )}
               >
                 {lamp.label}
               </span>
-            </motion.li>
+            </li>
           );
         })}
       </ol>

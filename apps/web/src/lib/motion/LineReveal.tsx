@@ -20,11 +20,11 @@ export function LineReveal({ children, delay = 0, className }: LineRevealProps) 
     <span className={cn('block overflow-hidden', className)}>
       <motion.span
         className="block"
-        initial={isStatic ? { opacity: 0 } : { opacity: 0, y: '100%' }}
-        animate={isStatic ? { opacity: 1 } : { opacity: 1, y: '0%' }}
+        initial={isStatic ? false : { y: '35%' }}
+        animate={{ y: '0%' }}
         transition={
           isStatic
-            ? { duration: 0.15 }
+            ? { duration: 0 }
             : { duration: durations.slow, delay, ease: stageEase }
         }
       >
