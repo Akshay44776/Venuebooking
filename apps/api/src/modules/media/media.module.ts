@@ -1,33 +1,19 @@
-import { Controller, Module } from '@nestjs/common';
-import { Endpoint } from '../../common/endpoint';
-import { notImplemented } from '../../common/errors';
+import { Module } from '@nestjs/common';
+import { VenuesModule } from '../venues/venues.module';
+import { MediaController } from './media.controller';
+import { MediaService } from './media.service';
+import { MEDIA_STORAGE, S3StorageService } from './s3.storage';
 
-@Controller()
-export class MediaStubController {
-  @Endpoint('siteAssets.manifest')
-  manifest() { return notImplemented(); }
-
-  @Endpoint('media.presign')
-  presign() { return notImplemented(); }
-
-  @Endpoint('media.finalize')
-  finalize() { return notImplemented(); }
-
-  @Endpoint('siteAssets.put')
-  putSiteAsset() { return notImplemented(); }
-
-  @Endpoint('siteAssets.delete')
-  deleteSiteAsset() { return notImplemented(); }
-
-  @Endpoint('venueMedia.create')
-  createVenueMedia() { return notImplemented(); }
-
-  @Endpoint('venueMedia.update')
-  updateVenueMedia() { return notImplemented(); }
-
-  @Endpoint('venueMedia.delete')
-  deleteVenueMedia() { return notImplemented(); }
-}
-
-@Module({ controllers: [MediaStubController] })
+/**
+ * Real S3/MinIO storage is provided here under MEDIA_STORAGE. The global STORAGE_SERVICE token is
+ * still Phase 0's mock until the contract request in docs/contract-requests/phase-1.md is applied
+ * (it lives in the frozen common/mocks module). Phase 2 (permission letters) can import this module
+ * and inject MEDIA_STORAGE in the meantime.
+ */
+@Module({
+  imports: [VenuesModule],
+  controllers: [MediaController],
+  providers: [MediaService, { provide: MEDIA_STORAGE, useClass: S3StorageService }],
+  exports: [MEDIA_STORAGE, MediaService],
+})
 export class MediaModule {}

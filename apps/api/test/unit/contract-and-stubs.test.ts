@@ -22,6 +22,11 @@ const TEST_ENV = loadEnv({
   JWT_REFRESH_SECRET: 'b'.repeat(32),
   QR_SIGNING_SECRET: 'c'.repeat(32),
   DATA_ENCRYPTION_KEY: 'd'.repeat(32),
+  S3_ENDPOINT: 'http://localhost:9000',
+  S3_BUCKET: 'venue-private',
+  S3_PUBLIC_BUCKET: 'venue-public',
+  S3_ACCESS_KEY: 'minioadmin',
+  S3_SECRET_KEY: 'minioadmin',
   AUTH_DEV_STUB: 'true',
 });
 
@@ -54,6 +59,11 @@ const fakeDb = {
 
 const fakeRedis = {
   client: {
+    async exists() { return 0; },
+    async get() { return null; },
+    async getdel() { return null; },
+    async set() { return 'OK'; },
+    async del() { return 1; },
     multi() {
       const ops: unknown[] = [];
       return {
@@ -189,11 +199,12 @@ describe('API contract coverage & 501 stubs', () => {
 
   const entries = Object.entries(ENDPOINTS) as [EndpointKey, EndpointDef][];
 
-  it.each(entries)('endpoint %s enforces auth/RBAC and returns 501 stub when authorized', async (key, def) => {
+  it.each(entries)('endpoint %s enforces auth/RBAC and stub/handler contract', async (key, def) => {
     const server = app.getHttpServer();
     const url = buildUrl(key, def);
     const method = def.method.toLowerCase() as 'get' | 'post' | 'put' | 'patch' | 'delete';
     const body = SAMPLE_BODY[key];
+    const isImplemented = def.owner === 1;
 
     const send = (role?: UserRole) => {
       let req = request(server)[method](url);
@@ -204,8 +215,12 @@ describe('API contract coverage & 501 stubs', () => {
 
     if (def.access === 'public') {
       const res = await send();
-      expect(res.status).toBe(501);
-      expect(res.body).toMatchObject({ error: { code: 'NOT_IMPLEMENTED' } });
+      if (isImplemented) {
+        expect(res.status).not.toBe(501);
+      } else {
+        expect(res.status).toBe(501);
+        expect(res.body).toMatchObject({ error: { code: 'NOT_IMPLEMENTED' } });
+      }
       return;
     }
 
@@ -222,12 +237,20 @@ describe('API contract coverage & 501 stubs', () => {
       expect(forbidden.body).toMatchObject({ error: { code: 'FORBIDDEN' } });
     }
 
-    // 3. Allowed role reaches the 501 stub
+    // 3. Allowed role reaches the handler (implemented for owner 1, 501 stub for later phases)
     const allowedRole = def.access[0];
-    const stub = await send(allowedRole);
-    expect(stub.status).toBe(501);
-    expect(stub.body).toEqual({
-      error: { code: 'NOT_IMPLEMENTED', message: 'This endpoint is not built yet', details: null },
-    });
+    const res = await send(allowedRole);
+    if (isImplemented) {
+      expect(res.status).not.toBe(501);
+      if (res.status === 404) {
+        expect(res.body).toMatchObject({ error: { code: 'NOT_FOUND' } });
+        expect(res.body.error.message).not.toBe('Not found');
+      }
+    } else {
+      expect(res.status).toBe(501);
+      expect(res.body).toEqual({
+        error: { code: 'NOT_IMPLEMENTED', message: 'This endpoint is not built yet', details: null },
+      });
+    }
   });
 });

@@ -1,29 +1,27 @@
-import { SiteAsset } from '@/components/assets';
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui';
+import { API_PREFIX } from '@sjbit/shared';
+import { LoginClient } from './LoginClient';
+import { describeLoginError } from './login-errors';
+import { safeReturnTo } from './return-to';
 
-export default function LoginPage() {
+export const dynamic = 'force-dynamic';
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const returnTo = safeReturnTo(params.returnTo);
+  const error = describeLoginError(params.error);
+  const apiBase = (process.env.NEXT_PUBLIC_API_URL || process.env.API_URL || 'http://localhost:4000').replace(/\/$/, '');
+  const googleStartUrl = `${apiBase}${API_PREFIX}/auth/google/start?returnTo=${encodeURIComponent(returnTo)}`;
+  const allowedDomain = process.env.ALLOWED_EMAIL_DOMAIN || 'sjbit.edu.in';
+
   return (
-    <section className="stage-container py-16">
-      <div className="mx-auto grid max-w-4xl items-center gap-8 md:grid-cols-2">
-        <SiteAsset slot="I1" alt="Aurora login loop" />
-        <Card>
-          <CardHeader>
-            <Badge variant="gold" className="w-fit">Phase 1 · Google OIDC</Badge>
-            <CardTitle className="mt-2">Sign in to SJBIT Stage</CardTitle>
-            <CardDescription>
-              Use your institutional Google account (@sjbit.edu.in [CONFIRM]) to book venues or review requests.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <Button className="w-full" disabled>
-              Continue with Google (Phase 1)
-            </Button>
-            <p className="text-xs text-[var(--muted)]">
-              In local development with AUTH_DEV_STUB=true, API requests accept x-dev-user headers.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    </section>
+    <LoginClient
+      googleStartUrl={googleStartUrl}
+      error={error}
+      allowedDomain={allowedDomain}
+    />
   );
 }

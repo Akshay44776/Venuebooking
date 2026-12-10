@@ -149,7 +149,7 @@ describe('security baseline, guards, interceptors and mocks', () => {
   it('authenticates via signed sjbit_access cookie', async () => {
     const token = await signAccessToken(studentUser.id, SECRET);
     const res = await request(app.getHttpServer())
-      .get('/api/v1/me')
+      .get('/api/v1/bookings')
       .set('Cookie', [`${ACCESS_COOKIE}=${token}`]);
 
     expect(res.status).toBe(501);
