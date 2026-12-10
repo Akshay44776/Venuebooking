@@ -1,12 +1,11 @@
-import { Controller, Module } from '@nestjs/common';
-import { Endpoint } from '../../common/endpoint';
-import { notImplemented } from '../../common/errors';
+import { Module } from '@nestjs/common';
+import { AttendanceService } from '../../jobs/attendance/attendance.service';
+import { CheckinController } from './checkin.controller';
+import { CheckinService } from './checkin.service';
 
-@Controller()
-export class CheckinStubController {
-  @Endpoint('checkin.scan')
-  scan() { return notImplemented(); }
-}
-
-@Module({ controllers: [CheckinStubController] })
+@Module({
+  controllers: [CheckinController],
+  providers: [CheckinService, AttendanceService],
+  exports: [CheckinService, AttendanceService],
+})
 export class CheckinModule {}

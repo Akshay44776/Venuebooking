@@ -30,7 +30,7 @@ describe('web middleware security headers and CSP', () => {
     });
     expect(headers['X-Content-Type-Options']).toBe('nosniff');
     expect(headers['Referrer-Policy']).toBe('strict-origin-when-cross-origin');
-    expect(headers['Cross-Origin-Opener-Policy']).toBe('same-origin');
+    expect(headers['Cross-Origin-Opener-Policy']).toBe('same-origin-allow-popups');
     expect(headers['Cross-Origin-Resource-Policy']).toBe('same-origin');
     expect(headers['Strict-Transport-Security']).toContain('max-age=31536000');
     expect(headers['Permissions-Policy']).toContain('camera=(self)');

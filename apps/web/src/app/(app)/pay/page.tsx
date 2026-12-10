@@ -1,17 +1,17 @@
-import { Badge, Card, CardContent, CardHeader, CardTitle } from '@/components/ui';
+import type { PaymentKind } from '@sjbit/shared';
+import { PayClient } from '@/components/ticket/PayClient';
 
-export default function PayPage() {
-  return (
-    <section className="stage-container space-y-6 py-12">
-      <Badge variant="gold">Phase 4 · Razorpay Checkout</Badge>
-      <Card>
-        <CardHeader>
-          <CardTitle>Booking Payment</CardTitle>
-        </CardHeader>
-        <CardContent className="text-sm text-[var(--muted)]">
-          Phase 4 mounts Razorpay Checkout orders from /api/v1/payments/order and verifies signatures on the server.
-        </CardContent>
-      </Card>
-    </section>
-  );
+export const dynamic = 'force-dynamic';
+
+export default async function PayPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = await searchParams;
+  const bookingId = typeof sp.bookingId === 'string' ? sp.bookingId : null;
+  const kindRaw = typeof sp.kind === 'string' ? sp.kind.toUpperCase() : 'FEE';
+  const kind: PaymentKind = kindRaw === 'DEPOSIT' ? 'DEPOSIT' : 'FEE';
+
+  return <PayClient bookingId={bookingId} kind={kind} />;
 }

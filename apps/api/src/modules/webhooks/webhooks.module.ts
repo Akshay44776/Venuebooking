@@ -1,12 +1,13 @@
-import { Controller, Module } from '@nestjs/common';
-import { Endpoint } from '../../common/endpoint';
-import { notImplemented } from '../../common/errors';
+import { Module } from '@nestjs/common';
+import { ReconciliationService } from '../../jobs/reconciliation/reconciliation.service';
+import { PaymentsModule } from '../payments/payments.module';
+import { WebhooksController } from './webhooks.controller';
+import { WebhooksService } from './webhooks.service';
 
-@Controller()
-export class WebhooksStubController {
-  @Endpoint('webhooks.razorpay')
-  razorpay() { return notImplemented(); }
-}
-
-@Module({ controllers: [WebhooksStubController] })
+@Module({
+  imports: [PaymentsModule],
+  controllers: [WebhooksController],
+  providers: [WebhooksService, ReconciliationService],
+  exports: [WebhooksService, ReconciliationService],
+})
 export class WebhooksModule {}
