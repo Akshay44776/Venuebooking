@@ -1,0 +1,7 @@
+{
+  "name": "@sjbit/config",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Shared TypeScript presets.",
+  "exports": { "./tsconfig/*": "./tsconfig/*" }
+}

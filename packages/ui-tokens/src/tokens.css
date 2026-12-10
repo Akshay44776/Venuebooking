@@ -1,0 +1,45 @@
+/* Stage Lights. Dark is "show time", light is "house lights up". Do not hardcode these colours elsewhere. */
+:root {
+  --bg: #070b1f;
+  --surface: #0f1633;
+  --surface-glass: color-mix(in srgb, #0f1633 60%, transparent);
+  --ink: #f4f1e8;
+  --muted: #9aa1bd;
+  --gold: #d4a64a;
+  --gold-2: #f2d58a;
+  /* gold used as TEXT or focus ring: darkened on ivory to keep AA contrast */
+  --gold-ink: #f2d58a;
+  --on-gold: #14100a;
+  --crimson: #e0685e;
+  --emerald: #2fbf8f;
+  --line: color-mix(in srgb, #f4f1e8 14%, transparent);
+  --radius-card: 16px;
+  --container: 1200px;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #faf7ef;
+    --surface: #ffffff;
+    --surface-glass: color-mix(in srgb, #ffffff 60%, transparent);
+    --ink: #14204a;
+    --muted: #4f587a;
+    --gold-ink: #7a5a14;
+    --crimson: #a8342b;
+    --emerald: #12704f;
+    --line: color-mix(in srgb, #14204a 14%, transparent);
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #faf7ef;
+  --surface: #ffffff;
+  --surface-glass: color-mix(in srgb, #ffffff 60%, transparent);
+  --ink: #14204a;
+  --muted: #4f587a;
+  --gold-ink: #7a5a14;
+  --crimson: #a8342b;
+  --emerald: #12704f;
+  --line: color-mix(in srgb, #14204a 14%, transparent);
+  color-scheme: light;
+}

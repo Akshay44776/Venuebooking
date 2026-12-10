@@ -1,0 +1,458 @@
+// Mirrors the SQL migrations (which are the source of truth: never run `prisma migrate dev`).
+// A test compares every table and column here with the migrated database.
+// Relation fields are omitted on purpose; join explicitly.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum user_role {
+  STUDENT
+  CLUB_LEAD
+  FACULTY
+  HOD
+  VENUE_MANAGER
+  ADMIN
+  SUPER_ADMIN
+}
+enum venue_type {
+  AUDITORIUM
+  SEMINAR_HALL
+  SPORTS_HALL
+  MEETING_ROOM
+  LAB
+  OUTDOOR
+  OTHER
+}
+enum media_kind {
+  PHOTO
+  PANORAMA
+  MODEL
+}
+enum pricing_applies_to {
+  INTERNAL
+  EXTERNAL
+}
+enum pricing_day_type {
+  ANY
+  WEEKDAY
+  WEEKEND
+  HOLIDAY
+}
+enum pricing_unit {
+  HOUR
+  SESSION
+}
+enum booking_status {
+  DRAFT
+  HELD
+  SUBMITTED
+  UNDER_REVIEW
+  CHANGES_REQUESTED
+  APPROVED
+  PAYMENT_PENDING
+  CONFIRMED
+  COMPLETED
+  REJECTED
+  EXPIRED
+  CANCELLED
+  NO_SHOW
+}
+enum scan_status {
+  PENDING
+  CLEAN
+  INFECTED
+  FAILED
+}
+enum approval_decision {
+  PENDING
+  APPROVED
+  REJECTED
+  CHANGES
+}
+enum payment_kind {
+  FEE
+  DEPOSIT
+}
+enum payment_status {
+  CREATED
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+enum refund_status {
+  PENDING
+  PROCESSED
+  FAILED
+}
+enum webhook_status {
+  RECEIVED
+  PROCESSED
+  FAILED
+  IGNORED
+}
+enum notification_channel {
+  EMAIL
+  SMS
+  PUSH
+  IN_APP
+}
+enum notification_status {
+  PENDING
+  SENT
+  FAILED
+  READ
+}
+
+model departments {
+  id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String
+  code        String  @unique
+  hod_user_id String? @db.Uuid
+}
+
+model users {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email           String    @unique
+  name            String
+  role            user_role @default(STUDENT)
+  department_id   String?   @db.Uuid
+  usn             String?
+  phone_enc       String?
+  is_active       Boolean   @default(true)
+  totp_secret_enc String?
+  last_login_at   DateTime? @db.Timestamptz
+  created_at      DateTime  @default(now()) @db.Timestamptz
+  updated_at      DateTime  @default(now()) @db.Timestamptz
+  deleted_at      DateTime? @db.Timestamptz
+}
+
+model clubs {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name       String   @unique
+  created_at DateTime @default(now()) @db.Timestamptz
+}
+
+model club_members {
+  club_id String  @db.Uuid
+  user_id String  @db.Uuid
+  is_lead Boolean @default(false)
+
+  @@id([club_id, user_id])
+}
+
+model sessions {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id      String    @db.Uuid
+  token_family String    @db.Uuid
+  refresh_hash String    @unique
+  expires_at   DateTime  @db.Timestamptz
+  revoked_at   DateTime? @db.Timestamptz
+  created_at   DateTime  @default(now()) @db.Timestamptz
+}
+
+model venues {
+  id                      String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug                    String     @unique
+  name                    String
+  type                    venue_type @default(OTHER)
+  capacity                Int
+  description             String?
+  amenities               Json       @default("[]")
+  rules                   String?
+  floor_plan              Json?
+  owner_department_id     String?    @db.Uuid
+  owning_institutions     Json       @default("[]")
+  base_price_paise        BigInt     @default(0)
+  deposit_paise           BigInt     @default(0)
+  deposit_before_approval Boolean    @default(false)
+  open_time               DateTime   @default(dbgenerated("'08:00'::time")) @db.Time
+  close_time              DateTime   @default(dbgenerated("'20:00'::time")) @db.Time
+  buffer_minutes          Int        @default(0)
+  min_minutes             Int        @default(30)
+  max_minutes             Int        @default(480)
+  advance_days            Int        @default(60)
+  is_active               Boolean    @default(true)
+  created_at              DateTime   @default(now()) @db.Timestamptz
+  updated_at              DateTime   @default(now()) @db.Timestamptz
+  deleted_at              DateTime?  @db.Timestamptz
+}
+
+model venue_media {
+  id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  venue_id    String     @db.Uuid
+  kind        media_kind @default(PHOTO)
+  storage_key String
+  alt         String     @default("")
+  sort_order  Int        @default(0)
+  is_cover    Boolean    @default(false)
+  created_by  String?    @db.Uuid
+  created_at  DateTime   @default(now()) @db.Timestamptz
+}
+
+model site_assets {
+  slot        String   @id
+  storage_key String
+  mime        String
+  size_bytes  BigInt
+  width       Int?
+  height      Int?
+  updated_by  String?  @db.Uuid
+  updated_at  DateTime @default(now()) @db.Timestamptz
+}
+
+model venue_managers {
+  venue_id String @db.Uuid
+  user_id  String @db.Uuid
+
+  @@id([venue_id, user_id])
+}
+
+model venue_approval_steps {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  venue_id         String    @db.Uuid
+  step_order       Int
+  role             user_role
+  department_scope String?   @db.Uuid
+
+  @@unique([venue_id, step_order])
+}
+
+model external_approvers {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email      String   @unique
+  invited_by String   @db.Uuid
+  venue_id   String?  @db.Uuid
+  expires_at DateTime @db.Timestamptz
+  created_at DateTime @default(now()) @db.Timestamptz
+}
+
+model pricing_rules {
+  id           String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  venue_id     String             @db.Uuid
+  applies_to   pricing_applies_to
+  day_type     pricing_day_type   @default(ANY)
+  unit         pricing_unit       @default(HOUR)
+  amount_paise BigInt
+  addon_code   String?
+  valid_from   DateTime           @default(dbgenerated("CURRENT_DATE")) @db.Date
+  valid_to     DateTime?          @db.Date
+}
+
+model blackout_dates {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  venue_id  String?  @db.Uuid
+  starts_at DateTime @db.Timestamptz
+  ends_at   DateTime @db.Timestamptz
+  reason    String   @default("")
+}
+
+model booking_series {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  requester_id String   @db.Uuid
+  rule         String
+  occurrences  Int
+  created_at   DateTime @default(now()) @db.Timestamptz
+}
+
+/// time_range and blocked_range are tstzrange: read and write bookings with SQL.
+model bookings {
+  id                  String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  reference           String                   @unique @default(dbgenerated())
+  venue_id            String                   @db.Uuid
+  requester_id        String                   @db.Uuid
+  sponsor_id          String?                  @db.Uuid
+  club_id             String?                  @db.Uuid
+  title               String
+  description         String?
+  organiser           String?
+  event_type          String?
+  expected_attendance Int?
+  status              booking_status           @default(DRAFT)
+  time_range          Unsupported("tstzrange")
+  blocked_range       Unsupported("tstzrange")
+  series_id           String?                  @db.Uuid
+  price_paise         BigInt                   @default(0)
+  deposit_paise       BigInt                   @default(0)
+  hold_expires_at     DateTime?                @db.Timestamptz
+  created_at          DateTime                 @default(now()) @db.Timestamptz
+  updated_at          DateTime                 @default(now()) @db.Timestamptz
+}
+
+model booking_addons {
+  id          String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  booking_id  String @db.Uuid
+  addon_code  String
+  quantity    Int    @default(1)
+  price_paise BigInt @default(0)
+}
+
+model booking_documents {
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  booking_id     String      @db.Uuid
+  storage_key    String
+  original_name  String
+  mime           String
+  size_bytes     BigInt
+  sha256         String      @db.Char(64)
+  scanned_status scan_status @default(PENDING)
+  created_at     DateTime    @default(now()) @db.Timestamptz
+}
+
+model approvals {
+  id           String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  booking_id   String            @db.Uuid
+  step_order   Int
+  approver_id  String?           @db.Uuid
+  decision     approval_decision @default(PENDING)
+  comment      String?
+  decided_at   DateTime?         @db.Timestamptz
+  reminded_at  DateTime?         @db.Timestamptz
+  escalated_at DateTime?         @db.Timestamptz
+  created_at   DateTime          @default(now()) @db.Timestamptz
+}
+
+model payments {
+  id                  String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  booking_id          String         @db.Uuid
+  kind                payment_kind
+  razorpay_order_id   String         @unique
+  razorpay_payment_id String?        @unique
+  amount_paise        BigInt
+  currency            String         @default("INR") @db.Char(3)
+  status              payment_status @default(CREATED)
+  method              String?
+  captured_at         DateTime?      @db.Timestamptz
+  idempotency_key     String?        @unique
+  created_at          DateTime       @default(now()) @db.Timestamptz
+}
+
+model refunds {
+  id                 String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  payment_id         String        @db.Uuid
+  razorpay_refund_id String?       @unique
+  amount_paise       BigInt
+  reason             String?
+  status             refund_status @default(PENDING)
+  created_at         DateTime      @default(now()) @db.Timestamptz
+}
+
+model invoices {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  number      String   @unique
+  booking_id  String   @db.Uuid
+  payment_id  String?  @db.Uuid
+  storage_key String
+  created_at  DateTime @default(now()) @db.Timestamptz
+}
+
+model webhook_events {
+  id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  provider     String
+  event_id     String         @unique
+  payload      Json
+  processed_at DateTime?      @db.Timestamptz
+  status       webhook_status @default(RECEIVED)
+  created_at   DateTime       @default(now()) @db.Timestamptz
+}
+
+model notifications {
+  id         String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id    String               @db.Uuid
+  channel    notification_channel
+  template   String
+  payload    Json                 @default("{}")
+  sent_at    DateTime?            @db.Timestamptz
+  read_at    DateTime?            @db.Timestamptz
+  status     notification_status  @default(PENDING)
+  created_at DateTime             @default(now()) @db.Timestamptz
+}
+
+model push_subscriptions {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id    String   @db.Uuid
+  endpoint   String   @unique
+  keys       Json
+  created_at DateTime @default(now()) @db.Timestamptz
+}
+
+model waitlist {
+  id          String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  venue_id    String                   @db.Uuid
+  user_id     String                   @db.Uuid
+  time_range  Unsupported("tstzrange")
+  notified_at DateTime?                @db.Timestamptz
+  created_at  DateTime                 @default(now()) @db.Timestamptz
+}
+
+model checkins {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  booking_id String   @db.Uuid
+  scanned_by String   @db.Uuid
+  scanned_at DateTime @default(now()) @db.Timestamptz
+}
+
+model feedback {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  booking_id String   @unique @db.Uuid
+  rating     Int      @db.SmallInt
+  comment    String?
+  created_at DateTime @default(now()) @db.Timestamptz
+}
+
+model damage_reports {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  booking_id  String   @db.Uuid
+  reported_by String   @db.Uuid
+  description String
+  photos      Json     @default("[]")
+  created_at  DateTime @default(now()) @db.Timestamptz
+}
+
+model outbox_events {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  type         String
+  payload      Json
+  created_at   DateTime  @default(now()) @db.Timestamptz
+  published_at DateTime? @db.Timestamptz
+  attempts     Int       @default(0)
+}
+
+model idempotency_keys {
+  key          String
+  user_id      String   @db.Uuid
+  request_hash String
+  response     Json?
+  status_code  Int?
+  expires_at   DateTime @db.Timestamptz
+  created_at   DateTime @default(now()) @db.Timestamptz
+
+  @@id([user_id, key])
+}
+
+model system_settings {
+  key        String   @id
+  value      Json
+  updated_by String?  @db.Uuid
+  updated_at DateTime @default(now()) @db.Timestamptz
+}
+
+model audit_log {
+  id          BigInt   @id @default(autoincrement())
+  actor_id    String?  @db.Uuid
+  action      String
+  entity_type String
+  entity_id   String
+  before      Json?
+  after       Json?
+  ip          String?
+  user_agent  String?
+  created_at  DateTime @default(now()) @db.Timestamptz
+}

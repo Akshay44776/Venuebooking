@@ -1,0 +1,9 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+  "files": { "includes": ["**", "!**/node_modules", "!**/dist", "!**/.next", "!**/storybook-static", "!**/next-env.d.ts", "!**/*.css", "!**/generated"] },
+  "linter": {
+    "enabled": true,
+    "rules": { "recommended": true, "style": { "noNonNullAssertion": "off", "useImportType": "off" }, "suspicious": { "noExplicitAny": "warn" } }
+  },
+  "javascript": { "parser": { "unsafeParameterDecoratorsEnabled": true } }
+}

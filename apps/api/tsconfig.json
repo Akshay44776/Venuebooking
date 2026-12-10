@@ -1,0 +1,5 @@
+{
+  "extends": "../../packages/config/tsconfig/nest.json",
+  "compilerOptions": { "types": ["node"], "paths": { "@sjbit/shared": ["../../packages/shared/src/index.ts"] } },
+  "include": ["src", "test", "vitest.config.ts"]
+}
