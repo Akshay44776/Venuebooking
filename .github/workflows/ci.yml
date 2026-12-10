@@ -13,7 +13,7 @@ permissions:
 jobs:
   verify:
     name: Build, Test, Migration & A11y
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       NODE_ENV: test
       APP_URL: http://localhost:3000
