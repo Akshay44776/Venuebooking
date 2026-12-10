@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import nodemailer, { type Transporter } from 'nodemailer';
-import webPush from 'web-push';
+import { sendNotification, setVapidDetails } from 'web-push';
 import { ENV, type Env } from '../../common/env';
 
 export interface EmailSendRequest {
@@ -149,7 +149,7 @@ export class WebPushAdapter implements PushAdapter {
     const pub = env.VAPID_PUBLIC_KEY.trim();
     const priv = env.VAPID_PRIVATE_KEY.trim();
     if (pub && priv) {
-      webPush.setVapidDetails(`mailto:stage@${env.ALLOWED_EMAIL_DOMAIN}`, pub, priv);
+      setVapidDetails(`mailto:stage@${env.ALLOWED_EMAIL_DOMAIN}`, pub, priv);
       this.configured = true;
     }
   }
@@ -157,7 +157,7 @@ export class WebPushAdapter implements PushAdapter {
   async sendPush(req: PushSendRequest): Promise<'SENT' | 'GONE'> {
     if (!this.configured) return 'SENT';
     try {
-      await webPush.sendNotification(
+      await sendNotification(
         {
           endpoint: req.subscription.endpoint,
           keys: req.subscription.keys,
