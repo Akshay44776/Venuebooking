@@ -1,15 +1,11 @@
-import { Controller, Module } from '@nestjs/common';
-import { Endpoint } from '../../common/endpoint';
-import { notImplemented } from '../../common/errors';
+import { Module } from '@nestjs/common';
+import { AvailabilityController } from './availability.controller';
+import { AvailabilityService } from './availability.service';
+import { SlotEventsService } from './slot-events.service';
 
-@Controller()
-export class AvailabilityStubController {
-  @Endpoint('availability.get')
-  get() { return notImplemented(); }
-
-  @Endpoint('events.stream')
-  stream() { return notImplemented(); }
-}
-
-@Module({ controllers: [AvailabilityStubController] })
+@Module({
+  controllers: [AvailabilityController],
+  providers: [AvailabilityService, SlotEventsService],
+  exports: [AvailabilityService, SlotEventsService],
+})
 export class AvailabilityModule {}

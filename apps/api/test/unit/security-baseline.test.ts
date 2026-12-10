@@ -158,34 +158,35 @@ describe('security baseline, guards, interceptors and mocks', () => {
       .get('/api/v1/bookings')
       .set('Cookie', [`${ACCESS_COOKIE}=${token}`]);
 
-    expect(res.status).toBe(501);
+    expect(res.status).toBe(200);
   });
 
   it('enforces CSRF on cookie-authenticated writes and origin mismatches', async () => {
     const token = await signAccessToken(studentUser.id, SECRET);
+    const pushBody = { endpoint: 'https://push.example.test/sub/1', keys: { p256dh: 'k1', auth: 'k2' } };
 
     const badOrigin = await request(app.getHttpServer())
-      .post('/api/v1/bookings/hold')
+      .post('/api/v1/push/subscribe')
       .set('Origin', 'https://evil.example')
       .set(DEV_USER_HEADER, 'STUDENT')
-      .send({ venueId: '11111111-1111-4111-8111-111111111111', time: { start: '2030-05-01T10:00:00.000Z', end: '2030-05-01T11:00:00.000Z' } });
+      .send(pushBody);
     expect(badOrigin.status).toBe(403);
     expect(badOrigin.body.error.code).toBe('CSRF_FAILED');
 
     const missingCsrf = await request(app.getHttpServer())
-      .post('/api/v1/bookings/hold')
+      .post('/api/v1/push/subscribe')
       .set('Origin', 'http://localhost:3000')
       .set('Cookie', [`${ACCESS_COOKIE}=${token}`, `${CSRF_COOKIE}=csrf123`])
-      .send({ venueId: '11111111-1111-4111-8111-111111111111', time: { start: '2030-05-01T10:00:00.000Z', end: '2030-05-01T11:00:00.000Z' } });
+      .send(pushBody);
     expect(missingCsrf.status).toBe(403);
     expect(missingCsrf.body.error.code).toBe('CSRF_FAILED');
 
     const validCsrf = await request(app.getHttpServer())
-      .post('/api/v1/bookings/hold')
+      .post('/api/v1/push/subscribe')
       .set('Origin', 'http://localhost:3000')
       .set('Cookie', [`${ACCESS_COOKIE}=${token}`, `${CSRF_COOKIE}=csrf123`])
       .set(CSRF_HEADER, 'csrf123')
-      .send({ venueId: '11111111-1111-4111-8111-111111111111', time: { start: '2030-05-01T10:00:00.000Z', end: '2030-05-01T11:00:00.000Z' } });
+      .send(pushBody);
     expect(validCsrf.status).toBe(501);
   });
 
@@ -204,11 +205,11 @@ describe('security baseline, guards, interceptors and mocks', () => {
 
   it('handles Idempotency-Key in-progress, reuse conflict, and release on error', async () => {
     const key = 'idem-key-1';
-    const body = { venueId: '11111111-1111-4111-8111-111111111111', time: { start: '2030-05-01T10:00:00.000Z', end: '2030-05-01T11:00:00.000Z' } };
+    const body = { endpoint: 'https://push.example.test/sub/1', keys: { p256dh: 'k1', auth: 'k2' } };
 
     // Because 501 stub throws, IdempotencyInterceptor releases the key so retries are possible
     const first = await request(app.getHttpServer())
-      .post('/api/v1/bookings/hold')
+      .post('/api/v1/push/subscribe')
       .set(DEV_USER_HEADER, 'STUDENT')
       .set(IDEMPOTENCY_HEADER, key)
       .send(body);
@@ -222,7 +223,7 @@ describe('security baseline, guards, interceptors and mocks', () => {
       status_code: 200,
     });
     const reused = await request(app.getHttpServer())
-      .post('/api/v1/bookings/hold')
+      .post('/api/v1/push/subscribe')
       .set(DEV_USER_HEADER, 'STUDENT')
       .set(IDEMPOTENCY_HEADER, 'idem-cached')
       .send(body);

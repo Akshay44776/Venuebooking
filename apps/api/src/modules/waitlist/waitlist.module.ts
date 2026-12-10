@@ -1,15 +1,10 @@
-import { Controller, Module } from '@nestjs/common';
-import { Endpoint } from '../../common/endpoint';
-import { notImplemented } from '../../common/errors';
+import { Module } from '@nestjs/common';
+import { WaitlistController } from './waitlist.controller';
+import { WaitlistService } from './waitlist.service';
 
-@Controller()
-export class WaitlistStubController {
-  @Endpoint('waitlist.join')
-  join() { return notImplemented(); }
-
-  @Endpoint('waitlist.leave')
-  leave() { return notImplemented(); }
-}
-
-@Module({ controllers: [WaitlistStubController] })
+@Module({
+  controllers: [WaitlistController],
+  providers: [WaitlistService],
+  exports: [WaitlistService],
+})
 export class WaitlistModule {}
